@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d1522"/>
+      <stop offset="100%" stop-color="#070b14"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5ff5b3"/>
+      <stop offset="100%" stop-color="#17d18a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="128" fill="url(#bg)"/>
+  <rect x="36" y="36" width="440" height="440" rx="96" fill="none" stroke="url(#mint)" stroke-width="12" opacity="0.35"/>
+  <text x="256" y="340" font-family="Bricolage Grotesque, Inter, system-ui, sans-serif" font-size="280" font-weight="800" fill="url(#mint)" text-anchor="middle">M</text>
+</svg>

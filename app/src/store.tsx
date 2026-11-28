@@ -1,8 +1,10 @@
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
 import type { AppData, Income, Category, FixedExpense, VariableExpense, SavingsGoal, Threshold } from './types';
 import { defaultCategories } from './defaults';
+import { buildDemoData } from './lib/demoData';
 
 const STORAGE_KEY = 'mesfins_data';
+const ONBOARDING_KEY = 'mesfins_onboarded';
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -50,12 +52,18 @@ function saveData(data: AppData): void {
 
 interface StoreContextType {
   data: AppData;
+  isDemo: boolean;
+  hasOnboarded: boolean;
+  completeOnboarding: () => void;
+  loadDemo: () => void;
+  startFresh: () => void;
   // Income
   addIncome: (income: Omit<Income, 'id' | 'createdAt'>) => void;
   updateIncome: (id: string, updates: Partial<Income>) => void;
   deleteIncome: (id: string) => void;
   // Categories
   addCategory: (cat: Omit<Category, 'id'>) => void;
+  updateCategory: (id: string, updates: Partial<Category>) => void;
   deleteCategory: (id: string) => void;
   // Fixed expenses
   addFixedExpense: (exp: Omit<FixedExpense, 'id' | 'createdAt'>) => void;
@@ -80,13 +88,58 @@ const StoreContext = createContext<StoreContextType | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AppData>(loadData);
+  const [isDemo, setIsDemo] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('mesfins_demo') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [hasOnboarded, setHasOnboarded] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ONBOARDING_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     saveData(data);
   }, [data]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('mesfins_demo', isDemo ? '1' : '0');
+    } catch { /* stockage indisponible */ }
+  }, [isDemo]);
+
   const update = useCallback((fn: (d: AppData) => AppData) => {
     setData(prev => fn({ ...prev }));
+  }, []);
+
+  const completeOnboarding = useCallback(() => {
+    setHasOnboarded(true);
+    try {
+      localStorage.setItem(ONBOARDING_KEY, '1');
+    } catch { /* stockage indisponible */ }
+  }, []);
+
+  const loadDemo = useCallback(() => {
+    setData(buildDemoData());
+    setIsDemo(true);
+    setHasOnboarded(true);
+    try {
+      localStorage.setItem(ONBOARDING_KEY, '1');
+    } catch { /* stockage indisponible */ }
+  }, []);
+
+  const startFresh = useCallback(() => {
+    setData(createDefaultData());
+    setIsDemo(false);
+    setHasOnboarded(true);
+    try {
+      localStorage.setItem(ONBOARDING_KEY, '1');
+    } catch { /* stockage indisponible */ }
   }, []);
 
   // Income
@@ -103,6 +156,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Categories
   const addCategory = useCallback((cat: Omit<Category, 'id'>) => {
     update(d => ({ ...d, categories: [...d.categories, { ...cat, id: generateId() }] }));
+  }, [update]);
+  const updateCategory = useCallback((id: string, updates: Partial<Category>) => {
+    update(d => ({ ...d, categories: d.categories.map(c => c.id === id ? { ...c, ...updates } : c) }));
   }, [update]);
   const deleteCategory = useCallback((id: string) => {
     update(d => ({ ...d, categories: d.categories.filter(c => c.id !== id) }));
@@ -151,12 +207,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const resetData = useCallback(() => {
     setData(createDefaultData());
+    setIsDemo(false);
   }, []);
 
   return (
     <StoreContext.Provider value={{
-      data, addIncome, updateIncome, deleteIncome,
-      addCategory, deleteCategory,
+      data, isDemo, hasOnboarded, completeOnboarding, loadDemo, startFresh,
+      addIncome, updateIncome, deleteIncome,
+      addCategory, updateCategory, deleteCategory,
       addFixedExpense, updateFixedExpense, deleteFixedExpense, toggleFixedPaid,
       addVariableExpense, deleteVariableExpense,
       addSavingsGoal, updateSavingsGoal, deleteSavingsGoal, addSavingsAmount,

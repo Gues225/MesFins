@@ -1,0 +1,71 @@
+/* ============================================================
+   MesFins — Design tokens
+   Esthétique : fintech premium, fond encre profond, accent menthe
+   ============================================================ */
+
+:root {
+  /* Surfaces */
+  --ink-950: #070b14;
+  --ink-900: #0b1120;
+  --ink-850: #101828;
+  --ink-800: #16203a;
+  --ink-700: #1e2a45;
+  --ink-600: #2a3855;
+
+  /* Verre / cartes */
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-strong: rgba(255, 255, 255, 0.075);
+  --stroke: rgba(255, 255, 255, 0.09);
+  --stroke-strong: rgba(255, 255, 255, 0.16);
+
+  /* Texte */
+  --text-hi: #f4f7fb;
+  --text-mid: #a9b6cf;
+  --text-lo: #6b7a96;
+
+  /* Accents */
+  --mint-300: #7cf5c4;
+  --mint-400: #47e6a8;
+  --mint-500: #17d18a;
+  --mint-600: #0eae72;
+  --gold-400: #ffc961;
+  --gold-500: #f5a524;
+  --coral-400: #ff8a7a;
+  --coral-500: #f4523d;
+  --violet-400: #a78bfa;
+  --violet-500: #8b5cf6;
+  --sky-400: #5fb8ff;
+
+  /* Sémantique */
+  --good: var(--mint-400);
+  --warn: var(--gold-400);
+  --bad: var(--coral-400);
+
+  /* Effets */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 24px 60px -20px rgba(0, 0, 0, 0.65);
+  --glow-mint: 0 0 0 1px rgba(71, 230, 168, 0.25), 0 12px 40px -12px rgba(23, 209, 138, 0.45);
+  --glow-violet: 0 0 0 1px rgba(167, 139, 250, 0.25), 0 12px 40px -12px rgba(139, 92, 246, 0.4);
+
+  /* Rayons */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 30px;
+  --r-full: 999px;
+
+  /* Typo */
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Easings */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Layout */
+  --shell-max: 1240px;
+}

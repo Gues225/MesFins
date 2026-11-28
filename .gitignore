@@ -25,3 +25,7 @@ desktop.ini
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Local verification assets
+app/screenshots/
+app/shot.cjs
