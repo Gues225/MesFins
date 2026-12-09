@@ -23,7 +23,8 @@ export default function Onboarding() {
 
   const finish = () => {
     completeOnboarding();
-    startFresh();
+    // On conserve le revenu saisi à l'étape 1 (0 s'il n'a pas été rempli).
+    startFresh({ income: Number(income) || undefined });
   };
 
   const steps = [

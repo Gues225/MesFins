@@ -56,7 +56,7 @@ interface StoreContextType {
   hasOnboarded: boolean;
   completeOnboarding: () => void;
   loadDemo: () => void;
-  startFresh: () => void;
+  startFresh: (seed?: { income?: number }) => void;
   // Income
   addIncome: (income: Omit<Income, 'id' | 'createdAt'>) => void;
   updateIncome: (id: string, updates: Partial<Income>) => void;
@@ -133,8 +133,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } catch { /* stockage indisponible */ }
   }, []);
 
-  const startFresh = useCallback(() => {
-    setData(createDefaultData());
+  const startFresh = useCallback((seed?: { income?: number }) => {
+    const fresh = createDefaultData();
+    const income = Math.round(seed?.income ?? 0);
+    // Le revenu saisi pendant l'onboarding ne doit pas être perdu.
+    if (income > 0) {
+      fresh.incomes = [{
+        id: generateId(),
+        label: 'Salaire',
+        amount: income,
+        recurrence: 'monthly',
+        active: true,
+        createdAt: new Date().toISOString(),
+      }];
+    }
+    setData(fresh);
     setIsDemo(false);
     setHasOnboarded(true);
     try {
