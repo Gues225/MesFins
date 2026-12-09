@@ -58,6 +58,50 @@ export interface Threshold {
   enabled: boolean;
 }
 
+/* Modèle de mois : structure réutilisable (revenus, charges fixes, budgets) */
+export interface MonthTemplateIncome {
+  label: string;
+  amount: number;
+  recurrence: Recurrence;
+  active: boolean;
+}
+
+export interface MonthTemplateFixedExpense {
+  categoryId: string;
+  label: string;
+  amount: number;
+  dayOfMonth: number;
+  recurrence: Recurrence;
+}
+
+export interface CategoryBudget {
+  categoryId: string;
+  monthlyBudget: number;
+}
+
+export interface MonthTemplate {
+  id: string;
+  name: string;
+  createdAt: string;
+  incomes: MonthTemplateIncome[];
+  fixedExpenses: MonthTemplateFixedExpense[];
+  budgets: CategoryBudget[];
+}
+
+/* Bilan clôturé : instantané figé d'un mois */
+export interface MonthClosure {
+  id: string;
+  key: string; // AAAA-MM
+  label: string;
+  note: string;
+  incomeTotal: number;
+  fixedTotal: number;
+  variableTotal: number;
+  leftover: number;
+  savingsRate: number;
+  closedAt: string;
+}
+
 export interface AppData {
   incomes: Income[];
   categories: Category[];
@@ -65,6 +109,8 @@ export interface AppData {
   variableExpenses: VariableExpense[];
   savingsGoals: SavingsGoal[];
   thresholds: Threshold[];
+  monthTemplates: MonthTemplate[];
+  monthClosures: MonthClosure[];
   currency: string;
   createdAt: string;
   updatedAt: string;

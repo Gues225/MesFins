@@ -9,13 +9,15 @@ import VariableExpensesView from './components/VariableExpensesView';
 import SavingsView from './components/SavingsView';
 import SettingsView from './components/SettingsView';
 import InsightsView from './components/coach/InsightsView';
+import MonthlyReportView from './components/bilan/MonthlyReportView';
 import Onboarding from './components/Onboarding';
 import Landing from './components/landing/Landing';
 
-export type Tab = 'dashboard' | 'insights' | 'income' | 'fixed' | 'variable' | 'savings' | 'settings';
+export type Tab = 'dashboard' | 'bilan' | 'insights' | 'income' | 'fixed' | 'variable' | 'savings' | 'settings';
 
 const NAV: { id: Tab; label: string; short: string; icon: string }[] = [
   { id: 'dashboard', label: 'Tableau de bord', short: 'Accueil', icon: '◧' },
+  { id: 'bilan', label: 'Bilan du mois', short: 'Bilan', icon: '▤' },
   { id: 'insights', label: 'Coach & conseils', short: 'Coach', icon: '✦' },
   { id: 'income', label: 'Revenus', short: 'Revenus', icon: '↙' },
   { id: 'fixed', label: 'Charges fixes', short: 'Fixes', icon: '◆' },
@@ -24,8 +26,8 @@ const NAV: { id: Tab; label: string; short: string; icon: string }[] = [
   { id: 'settings', label: 'Paramètres', short: 'Réglages', icon: '⚙' },
 ];
 
-/* Barre mobile : 5 entrées principales */
-const MOBILE_NAV = NAV.filter(n => ['dashboard', 'insights', 'variable', 'savings', 'settings'].includes(n.id));
+/* Barre mobile : 6 entrées principales */
+const MOBILE_NAV = NAV.filter(n => ['dashboard', 'bilan', 'insights', 'variable', 'savings', 'settings'].includes(n.id));
 
 function AppShell({ onExit }: { onExit: () => void }) {
   const { data, isDemo, loadDemo, resetData } = useStore();
@@ -144,6 +146,7 @@ function AppShell({ onExit }: { onExit: () => void }) {
       <main className="flex-1 mx-auto w-full px-4 sm:px-5 py-6 pb-28 lg:pb-10" style={{ maxWidth: 'var(--shell-max)' }}>
         <div key={tab} className="view-enter">
           {tab === 'dashboard' && <Dashboard data={data} onNavigate={t => setTab(t as Tab)} />}
+          {tab === 'bilan' && <MonthlyReportView />}
           {tab === 'insights' && <InsightsView data={data} />}
           {tab === 'income' && <IncomeView />}
           {tab === 'fixed' && <FixedExpensesView />}

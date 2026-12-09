@@ -3,16 +3,24 @@ import { useStore } from '../store';
 import { formatFCFA } from '../utils';
 import { Reveal } from '../lib/motion';
 import { SectionCard } from './ui/Primitives';
+import { describeTemplate, isTemplateEmpty, templateFromData, templateTotal } from '../lib/reports';
 
 const CAT_COLORS = ['#47e6a8', '#a78bfa', '#ffc961', '#5fb8ff', '#ff8a7a', '#7cf5c4', '#ff9f6e', '#9d8cff'];
 const CAT_ICONS = ['🏠', '⚡', '📱', '🛡️', '💳', '📺', '📋', '🎓', '🛒', '🚗', '💊', '🧴', '👕', '🎉', '📚', '📦', '🍽️', '✈️', '🎁', '🏋️'];
 
 export default function SettingsView({ onLoadDemo }: { onLoadDemo?: () => void }) {
-  const { data, updateThreshold, resetData, updateCategory, addCategory, deleteCategory } = useStore();
+  const {
+    data, updateThreshold, resetData, updateCategory, addCategory, deleteCategory,
+    saveMonthTemplate, applyMonthTemplate, deleteMonthTemplate,
+  } = useStore();
   const [newCatName, setNewCatName] = useState('');
   const [newCatType, setNewCatType] = useState<'fixed' | 'variable'>('variable');
   const [exported, setExported] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [templateName, setTemplateName] = useState('');
+  const [templateMsg, setTemplateMsg] = useState('');
+  const [applyConfirm, setApplyConfirm] = useState<string | null>(null);
 
   const handleExport = () => {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -38,6 +46,21 @@ export default function SettingsView({ onLoadDemo }: { onLoadDemo?: () => void }
       isDefault: false,
     });
     setNewCatName('');
+  };
+
+  const handleSaveTemplate = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = templateName.trim();
+    if (!name) return;
+    const tpl = templateFromData(data, name);
+    if (isTemplateEmpty(tpl)) {
+      setTemplateMsg('Rien à enregistrer : ajoute d\'abord un revenu ou une charge fixe.');
+      return;
+    }
+    saveMonthTemplate(tpl);
+    setTemplateName('');
+    setTemplateMsg(`Modèle « ${name} » enregistré.`);
+    window.setTimeout(() => setTemplateMsg(''), 3200);
   };
 
   const thresholds = [
@@ -129,41 +152,170 @@ export default function SettingsView({ onLoadDemo }: { onLoadDemo?: () => void }
               </button>
             </form>
 
-            <div className="space-y-1.5 max-h-[300px] overflow-y-auto pr-1">
+            <div className="space-y-1.5 max-h-[340px] overflow-y-auto pr-1">
               {data.categories.map(c => (
-                <div key={c.id} className="flex items-center gap-2.5 p-2 rounded-lg group" style={{ background: 'rgba(255,255,255,0.025)' }}>
+                <div key={c.id} className="flex items-center gap-2 p-2 rounded-lg group" style={{ background: 'rgba(255,255,255,0.025)' }}>
                   <span
                     className="w-7 h-7 rounded-lg flex items-center justify-center text-xs flex-shrink-0"
                     style={{ background: `${c.color}1f`, border: `1px solid ${c.color}38` }}
                   >
                     {c.icon}
                   </span>
-                  <span className="text-[0.78rem] flex-1 truncate">{c.name}</span>
-                  {c.type === 'variable' && (
-                    <div className="relative flex-shrink-0">
+
+                  {confirmDelete === c.id ? (
+                    <>
+                      <span className="text-[0.7rem] flex-1 min-w-0" style={{ color: 'var(--coral-400)' }}>
+                        Supprimer « {c.name} » et ses écritures ?
+                      </span>
+                      <button
+                        onClick={() => { deleteCategory(c.id); setConfirmDelete(null); }}
+                        className="text-[0.66rem] font-semibold px-2 py-1 rounded flex-shrink-0"
+                        style={{ background: 'var(--coral-400)', color: '#1a0500' }}
+                      >
+                        Oui
+                      </button>
+                      <button
+                        onClick={() => setConfirmDelete(null)}
+                        className="text-[0.66rem] px-2 py-1 rounded flex-shrink-0"
+                        style={{ color: 'var(--text-lo)' }}
+                      >
+                        Non
+                      </button>
+                    </>
+                  ) : (
+                    <>
                       <input
-                        type="number"
-                        value={c.monthlyBudget || ''}
-                        onChange={e => updateCategory(c.id, { monthlyBudget: parseInt(e.target.value, 10) || 0 })}
-                        placeholder="budget"
-                        className="field"
-                        style={{ width: 82, fontSize: '0.7rem', padding: '0.3rem 0.55rem' }}
+                        value={c.name}
+                        onChange={e => updateCategory(c.id, { name: e.target.value })}
+                        aria-label={`Renommer ${c.name}`}
+                        className="flex-1 min-w-0 text-[0.78rem] bg-transparent"
+                        style={{
+                          border: 0,
+                          borderBottom: '1px dotted rgba(255,255,255,0.18)',
+                          outline: 'none',
+                          padding: '2px 0',
+                          color: 'var(--text-hi)',
+                        }}
                       />
-                    </div>
-                  )}
-                  {!c.isDefault && (
-                    <button
-                      onClick={() => deleteCategory(c.id)}
-                      className="opacity-0 group-hover:opacity-100 transition-all text-[0.66rem]"
-                      style={{ color: 'var(--coral-400)' }}
-                      aria-label="Supprimer"
-                    >
-                      ✕
-                    </button>
+                      <div className="relative flex-shrink-0">
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          value={c.monthlyBudget || ''}
+                          onChange={e => updateCategory(c.id, { monthlyBudget: parseInt(e.target.value, 10) || 0 })}
+                          placeholder="budget"
+                          title="Budget mensuel en FCFA"
+                          aria-label={`Budget mensuel de ${c.name}`}
+                          className="field"
+                          style={{ width: 82, fontSize: '0.7rem', padding: '0.3rem 0.55rem' }}
+                        />
+                      </div>
+                      <span className="text-[0.58rem] flex-shrink-0 w-7" style={{ color: 'var(--text-lo)' }}>
+                        {c.type === 'fixed' ? 'fixe' : 'var.'}
+                      </span>
+                      <button
+                        onClick={() => setConfirmDelete(c.id)}
+                        className="opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all text-[0.66rem] flex-shrink-0"
+                        style={{ color: 'var(--coral-400)' }}
+                        aria-label={`Supprimer ${c.name}`}
+                      >
+                        ✕
+                      </button>
+                    </>
                   )}
                 </div>
               ))}
             </div>
+            <p className="text-[0.62rem] mt-2.5" style={{ color: 'var(--text-lo)' }}>
+              Clique sur un nom pour le renommer. Le budget déclenche une alerte à 80 % et 100 % du montant.
+            </p>
+          </SectionCard>
+        </Reveal>
+
+        {/* Modèles de mois */}
+        <Reveal delay={100}>
+          <SectionCard title="Modèles de mois" subtitle="Réutilise ta structure en un clic">
+            <form onSubmit={handleSaveTemplate} className="flex gap-2 mb-3">
+              <input
+                value={templateName}
+                onChange={e => setTemplateName(e.target.value)}
+                placeholder="Ex. Mois standard"
+                className="field flex-1"
+                style={{ fontSize: '0.8rem' }}
+                aria-label="Nom du modèle"
+              />
+              <button type="submit" className="btn btn-primary" style={{ padding: '0.5rem 0.85rem', fontSize: '0.76rem' }}>
+                Enregistrer
+              </button>
+            </form>
+            <p className="text-[0.62rem] mb-3" style={{ color: 'var(--text-lo)' }}>
+              Capture tes revenus, charges fixes et budgets actuels. Appliquer un modèle remplace revenus et charges fixes ;
+              les dépenses variables déjà saisies sont conservées.
+            </p>
+            {templateMsg && (
+              <p className="text-[0.68rem] mb-2.5" style={{ color: templateMsg.startsWith('Rien') ? 'var(--gold-400)' : 'var(--mint-400)' }}>
+                {templateMsg}
+              </p>
+            )}
+
+            {data.monthTemplates.length === 0 ? (
+              <p className="text-[0.72rem] py-4 text-center" style={{ color: 'var(--text-lo)' }}>
+                Aucun modèle pour l'instant. Enregistre ton mois actuel pour le réutiliser plus tard.
+              </p>
+            ) : (
+              <div className="space-y-1.5 max-h-[240px] overflow-y-auto pr-1">
+                {data.monthTemplates.map(t => (
+                  <div key={t.id} className="p-2.5 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)' }}>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[0.78rem] font-medium truncate">{t.name}</p>
+                        <p className="text-[0.62rem] truncate" style={{ color: 'var(--text-lo)' }}>
+                          {describeTemplate(t)} · {formatFCFA(templateTotal(t))} de charges fixes
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        <button
+                          onClick={() => setApplyConfirm(t.id)}
+                          className="text-[0.68rem] font-semibold px-2 py-1 rounded-lg"
+                          style={{ background: 'rgba(23,209,138,0.12)', color: 'var(--mint-300)' }}
+                        >
+                          Appliquer
+                        </button>
+                        <button
+                          onClick={() => deleteMonthTemplate(t.id)}
+                          className="text-[0.68rem] px-1.5 py-1 rounded"
+                          style={{ color: 'var(--coral-400)' }}
+                          aria-label={`Supprimer le modèle ${t.name}`}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+                    {applyConfirm === t.id && (
+                      <div className="mt-2 pt-2 flex flex-wrap items-center gap-2" style={{ borderTop: '1px solid var(--stroke)' }}>
+                        <span className="text-[0.66rem] flex-1 min-w-[140px]" style={{ color: 'var(--gold-400)' }}>
+                          Remplacer tes revenus et charges fixes actuels ?
+                        </span>
+                        <button
+                          onClick={() => { applyMonthTemplate(t.id); setApplyConfirm(null); }}
+                          className="text-[0.66rem] font-semibold px-2 py-1 rounded"
+                          style={{ background: 'var(--mint-400)', color: '#04140e' }}
+                        >
+                          Oui, appliquer
+                        </button>
+                        <button
+                          onClick={() => setApplyConfirm(null)}
+                          className="text-[0.66rem] px-2 py-1 rounded"
+                          style={{ color: 'var(--text-lo)' }}
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </SectionCard>
         </Reveal>
 

@@ -194,7 +194,15 @@ export default function Dashboard({ data, onNavigate }: { data: AppData; onNavig
             </Reveal>
 
             <Reveal delay={140}>
-              <SectionCard title="6 derniers mois" subtitle="Fixes vs variables">
+              <SectionCard
+                title="6 derniers mois"
+                subtitle="Fixes vs variables"
+                action={
+                  <button onClick={() => onNavigate('bilan')} className="text-[0.72rem] font-semibold transition-colors" style={{ color: 'var(--mint-300)' }}>
+                    Bilan 12 mois →
+                  </button>
+                }
+              >
                 <MonthlyBars series={series} />
                 <div className="flex gap-4 mt-3">
                   <div className="flex items-center gap-1.5">

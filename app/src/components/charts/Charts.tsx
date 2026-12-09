@@ -123,6 +123,63 @@ export function MonthlyBars({
 }
 
 /* ============================================================
+   HistoryBars — historique 12 mois (dépenses totales)
+   ============================================================ */
+
+export function HistoryBars({
+  series,
+  selectedKey,
+  onSelect,
+}: {
+  series: { key: string; label: string; total: number; leftover: number }[];
+  selectedKey?: string;
+  onSelect?: (key: string) => void;
+}) {
+  const { ref, inView } = useInView<HTMLDivElement>({ threshold: 0.1 });
+  const max = Math.max(...series.map(s => s.total), 1);
+
+  return (
+    <div ref={ref} className="flex items-end justify-between gap-1 sm:gap-2" style={{ height: 150 }}>
+      {series.map((s, i) => {
+        const h = Math.max(3, (s.total / max) * 112);
+        const selected = s.key === selectedKey;
+        const tone = s.leftover < 0 ? 'var(--coral-400)' : selected ? 'var(--mint-300)' : 'var(--mint-500)';
+        return (
+          <button
+            key={s.key}
+            type="button"
+            onClick={() => onSelect?.(s.key)}
+            className="flex-1 flex flex-col items-center gap-2 group cursor-pointer"
+            aria-label={`${s.label} — ${Math.round(s.total)} FCFA de dépenses`}
+            aria-pressed={selected}
+          >
+            <div className="relative w-full flex justify-center" style={{ height: 116 }}>
+              <div
+                className="absolute bottom-0 w-full max-w-[26px] rounded-t-md transition-all duration-300"
+                style={{
+                  height: inView ? h : 0,
+                  background: tone,
+                  opacity: selected ? 1 : 0.55,
+                  boxShadow: selected ? `0 0 0 1px ${tone}, 0 10px 20px -10px ${tone}` : undefined,
+                  transition: `height 1s cubic-bezier(0.22,1,0.36,1) ${i * 0.04}s, opacity 0.3s ease`,
+                }}
+                title={`${s.label} · ${new Intl.NumberFormat('fr-FR').format(Math.round(s.total))} FCFA`}
+              />
+            </div>
+            <span
+              className="text-[0.52rem] sm:text-[0.6rem] uppercase tracking-wide"
+              style={{ color: selected ? 'var(--mint-300)' : 'var(--text-lo)', fontWeight: selected ? 700 : 400 }}
+            >
+              {s.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ============================================================
    RadialGauge — jauge en arc pour le reste à vivre
    ============================================================ */
 

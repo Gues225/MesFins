@@ -29,3 +29,6 @@ yarn-error.log*
 # Local verification assets
 app/screenshots/
 app/shot.cjs
+
+# Netlify CLI local state (deployment is on GitHub Pages)
+app/.netlify/

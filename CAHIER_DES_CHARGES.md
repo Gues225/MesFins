@@ -259,6 +259,20 @@ Reste après charges fixes     = R − CF
 - Export PDF
 - Synchronisation cloud (optionnelle)
 
+### État d'avancement au 09/12/2026
+
+| Version | Contenu | Statut |
+|---|---|---|
+| v0.1 | Saisie revenus / fixes / variables, tableau de bord, alertes, localStorage | ✅ livré |
+| v0.2 | Épargne, fonds d'urgence, budgets catégorie, bilan de fin de mois, export CSV | ✅ livré |
+| v0.3 | Historique 12 mois, options personnalisables, modèles de mois, export PDF | ✅ livré |
+| Reste | Projection de fin de mois, synchronisation cloud | ⏳ à planifier |
+
+Garde-fous techniques en place : tests Vitest (`npm test`), lint (`npm run lint`),
+vérification du build PWA (`npm run verify`), puis workflow GitHub Actions qui
+bloque le déploiement si l'une de ces étapes échoue et contrôle la page publiée
+après déploiement.
+
 ---
 
 ## 8. CONTRAINTES TECHNIQUES

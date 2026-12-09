@@ -130,6 +130,25 @@ export function buildDemoData(): AppData {
       { id: id(), type: 'max_expense_pct', value: 35, enabled: true },
       { id: id(), type: 'min_savings_rate', value: 20, enabled: true },
     ],
+    monthTemplates: [
+      {
+        id: id(),
+        name: 'Mois type — cadre Abidjan',
+        createdAt: new Date().toISOString(),
+        incomes: incomes.map(i => ({ label: i.label, amount: i.amount, recurrence: i.recurrence, active: i.active })),
+        fixedExpenses: fixedExpenses.map(e => ({
+          categoryId: e.categoryId,
+          label: e.label,
+          amount: e.amount,
+          dayOfMonth: e.dayOfMonth,
+          recurrence: e.recurrence,
+        })),
+        budgets: cats
+          .filter(c => c.monthlyBudget > 0)
+          .map(c => ({ categoryId: c.id, monthlyBudget: c.monthlyBudget })),
+      },
+    ],
+    monthClosures: [],
     currency: 'FCFA',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

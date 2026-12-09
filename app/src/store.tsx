@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react';
-import type { AppData, Income, Category, FixedExpense, VariableExpense, SavingsGoal, Threshold } from './types';
+import type { AppData, Income, Category, FixedExpense, VariableExpense, SavingsGoal, Threshold, MonthTemplate, MonthClosure } from './types';
 import { defaultCategories } from './defaults';
 import { buildDemoData } from './lib/demoData';
 
@@ -22,6 +22,8 @@ function createDefaultData(): AppData {
       { id: generateId(), type: 'max_expense_pct', value: 40, enabled: true },
       { id: generateId(), type: 'min_savings_rate', value: 20, enabled: true },
     ],
+    monthTemplates: [],
+    monthClosures: [],
     currency: 'FCFA',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -37,6 +39,9 @@ function loadData(): AppData {
       if (!parsed.categories || parsed.categories.length === 0) {
         parsed.categories = defaultCategories.map(c => ({ ...c, id: generateId() }));
       }
+      // Migration : champs ajoutés après la v1 (bilans, modèles de mois)
+      if (!Array.isArray(parsed.monthTemplates)) parsed.monthTemplates = [];
+      if (!Array.isArray(parsed.monthClosures)) parsed.monthClosures = [];
       return parsed;
     }
   } catch (e) {
@@ -80,6 +85,13 @@ interface StoreContextType {
   addSavingsAmount: (id: string, amount: number) => void;
   // Thresholds
   updateThreshold: (id: string, updates: Partial<Threshold>) => void;
+  // Month templates
+  saveMonthTemplate: (template: Omit<MonthTemplate, 'id' | 'createdAt'>) => void;
+  applyMonthTemplate: (id: string) => void;
+  deleteMonthTemplate: (id: string) => void;
+  // Month closures
+  closeMonth: (closure: Omit<MonthClosure, 'id' | 'closedAt'>) => void;
+  reopenMonth: (key: string) => void;
   // Reset
   resetData: () => void;
 }
@@ -174,7 +186,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     update(d => ({ ...d, categories: d.categories.map(c => c.id === id ? { ...c, ...updates } : c) }));
   }, [update]);
   const deleteCategory = useCallback((id: string) => {
-    update(d => ({ ...d, categories: d.categories.filter(c => c.id !== id) }));
+    update(d => ({
+      ...d,
+      categories: d.categories.filter(c => c.id !== id),
+      // On supprime aussi les écritures liées pour ne pas laisser d'orphelines.
+      fixedExpenses: d.fixedExpenses.filter(e => e.categoryId !== id),
+      variableExpenses: d.variableExpenses.filter(e => e.categoryId !== id),
+      monthTemplates: d.monthTemplates.map(t => ({
+        ...t,
+        fixedExpenses: t.fixedExpenses.filter(e => e.categoryId !== id),
+        budgets: t.budgets.filter(b => b.categoryId !== id),
+      })),
+    }));
   }, [update]);
 
   // Fixed expenses
@@ -218,6 +241,56 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     update(d => ({ ...d, thresholds: d.thresholds.map(t => t.id === id ? { ...t, ...updates } : t) }));
   }, [update]);
 
+  // Modèles de mois
+  const saveMonthTemplate = useCallback((template: Omit<MonthTemplate, 'id' | 'createdAt'>) => {
+    update(d => ({
+      ...d,
+      monthTemplates: [
+        ...d.monthTemplates,
+        { ...template, id: generateId(), createdAt: new Date().toISOString() },
+      ],
+    }));
+  }, [update]);
+
+  const applyMonthTemplate = useCallback((id: string) => {
+    update(d => {
+      const template = d.monthTemplates.find(t => t.id === id);
+      if (!template) return d;
+      const now = new Date().toISOString();
+      const categoryIds = new Set(d.categories.map(c => c.id));
+      return {
+        ...d,
+        incomes: template.incomes.map(i => ({ ...i, id: generateId(), createdAt: now })),
+        fixedExpenses: template.fixedExpenses
+          .filter(e => categoryIds.has(e.categoryId))
+          .map(e => ({ ...e, id: generateId(), paid: false, createdAt: now })),
+        categories: d.categories.map(c => {
+          const budget = template.budgets.find(b => b.categoryId === c.id);
+          return budget ? { ...c, monthlyBudget: budget.monthlyBudget } : c;
+        }),
+      };
+    });
+  }, [update]);
+
+  const deleteMonthTemplate = useCallback((id: string) => {
+    update(d => ({ ...d, monthTemplates: d.monthTemplates.filter(t => t.id !== id) }));
+  }, [update]);
+
+  // Clôtures de mois
+  const closeMonth = useCallback((closure: Omit<MonthClosure, 'id' | 'closedAt'>) => {
+    update(d => ({
+      ...d,
+      monthClosures: [
+        ...d.monthClosures.filter(c => c.key !== closure.key),
+        { ...closure, id: generateId(), closedAt: new Date().toISOString() },
+      ],
+    }));
+  }, [update]);
+
+  const reopenMonth = useCallback((key: string) => {
+    update(d => ({ ...d, monthClosures: d.monthClosures.filter(c => c.key !== key) }));
+  }, [update]);
+
   const resetData = useCallback(() => {
     setData(createDefaultData());
     setIsDemo(false);
@@ -232,6 +305,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addVariableExpense, deleteVariableExpense,
       addSavingsGoal, updateSavingsGoal, deleteSavingsGoal, addSavingsAmount,
       updateThreshold, resetData,
+      saveMonthTemplate, applyMonthTemplate, deleteMonthTemplate,
+      closeMonth, reopenMonth,
     }}>
       {children}
     </StoreContext.Provider>
