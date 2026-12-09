@@ -8,10 +8,17 @@ import { VitePWA } from 'vite-plugin-pwa'
 // Normalise so a MSYS/Git-Bash path conversion (e.g. C:/Program Files/Git/MesFins/) still yields /MesFins/.
 function resolveBase(raw?: string): string {
   if (!raw) return '/'
-  const segments = raw.split(/[\\/]+/).filter(Boolean)
-  const tail = segments[segments.length - 1]
-  if (!tail || segments.length === 1) return '/'
-  return `/${tail}/`
+  let path = raw.replace(/\\/g, '/').trim()
+
+  // MSYS/Git-Bash rewrites "/MesFins/" into e.g. "C:/Program Files/Git/MesFins/".
+  const msys = path.match(/\/Git\/(.+)$/i)
+  if (msys) path = '/' + msys[1]
+  else if (/^\/[a-z]\//i.test(path)) path = path.slice(2) // "/c/Users/..." -> "/Users/..."
+
+  path = path.replace(/\/{2,}/g, '/')
+  if (!path.startsWith('/')) path = '/' + path
+  if (!path.endsWith('/')) path = path + '/'
+  return path
 }
 
 const base = resolveBase(process.env.BASE_PATH)
